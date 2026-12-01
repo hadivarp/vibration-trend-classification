@@ -70,7 +70,11 @@ same cases to 38/40 without costing anything elsewhere.
 Glitches are readings that jump away from both neighbours **and straight back**
 — a one-sided jump is a step edge, not a glitch. They stay in the reading
 counts, which is what "count glitches during active periods" asks, but are
-dropped from every level estimate.
+dropped from every level estimate. A lone reading that drops to the floor
+while the machine is plainly running is one of those glitches and is counted
+too, but only where such drops are rare: where most of the record sits below
+the floor the machine is duty cycling and those readings are idle, not
+glitches.
 
 ## Locating the change
 

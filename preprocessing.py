@@ -38,6 +38,11 @@ FLOOR_GAP_SPLIT = 1.0
 #: neighbours is a glitch, not a real excursion.
 GLITCH_ABS = 0.45
 GLITCH_REL = 3.0
+#: A lone reading that drops to the floor while the machine is plainly running
+#: is a glitch, and the brief counts glitches during active periods as
+#: readings.  Only where such drops are rare, though: where most of the record
+#: is below the floor the machine is duty cycling, and those are idle readings.
+LOW_GLITCH_SHARE = 0.15
 
 
 class Series:
@@ -153,5 +158,18 @@ def prepare(t, v):
     if len(active) < 3:                 # a floor cut that leaves nothing is no cut
         floor = 0.0
         active = list(range(len(t)))
+    if floor > 0.0:
+        low = [i for i in range(len(t)) if v[i] <= floor]
+        if len(low) <= LOW_GLITCH_SHARE * len(t):
+            lone = {i for i in low
+                    if (i - 1) not in low and (i + 1) not in low
+                    and 0 < i < len(t) - 1}
+            if lone:
+                active = sorted(set(active) | lone)
     ay = [y[i] for i in active]
-    return Series(t, v, y, floor, active, mark_glitches(ay))
+    glitch = mark_glitches(ay)
+    if floor > 0.0:                      # a floor reading is never a level
+        for k, i in enumerate(active):
+            if v[i] <= floor:
+                glitch[k] = True
+    return Series(t, v, y, floor, active, glitch)

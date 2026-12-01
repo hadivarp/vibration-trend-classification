@@ -52,7 +52,7 @@ These are **not** official results. They are a proxy, and in one respect they
 are harder than the public examples: they include climbs so gradual that no
 estimator could pin their onset to ±4 days.
 
-### TUNING — 8 seeds, 2880 cases, 2704/2880 = 93.9% pass, slowest 73 ms
+### TUNING — 8 seeds, 2880 cases, 2701/2880 = 93.8% pass, slowest 102 ms
 
 | truth \ predicted | `sustained_rise` | `step_stable` | `spike_recovery` | `no_change` | `insufficient_data` |
 | --- | --- | --- | --- | --- | --- |
@@ -60,44 +60,44 @@ estimator could pin their onset to ±4 days.
 | `step_stable` | 13 | 462 | 1 | 4 | 0 |
 | `spike_recovery` | 0 | 11 | 459 | 9 | 1 |
 | `no_change` | 0 | 1 | 1 | 477 | 1 |
-| `insufficient_data` | 0 | 2 | 0 | 14 | 944 |
+| `insufficient_data` | 0 | 2 | 0 | 16 | 942 |
 
 | label | precision | recall | F1 | cases passed (label **and** onset) |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | 0.972 | 0.931 | 0.951 | 376/480 |
+| `sustained_rise` | 0.972 | 0.931 | 0.951 | 375/480 |
 | `step_stable` | 0.930 | 0.963 | 0.946 | 454/480 |
 | `spike_recovery` | 0.989 | 0.956 | 0.972 | 453/480 |
-| `no_change` | 0.930 | 0.994 | 0.961 | 477/480 |
-| `insufficient_data` | 0.998 | 0.983 | 0.991 | 944/960 |
+| `no_change` | 0.926 | 0.994 | 0.959 | 477/480 |
+| `insufficient_data` | 0.998 | 0.981 | 0.989 | 942/960 |
 
 | change label | onset median | onset MAE | p10 | p90 |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | -2.36 d | 4.32 d | -3.00 d | +6.77 d |
+| `sustained_rise` | -2.35 d | 4.38 d | -3.00 d | +7.07 d |
 | `step_stable` | +0.00 d | 0.93 d | -2.08 d | +0.00 d |
-| `spike_recovery` | +0.00 d | 0.69 d | -1.31 d | +0.35 d |
+| `spike_recovery` | +0.00 d | 0.69 d | -1.31 d | +0.36 d |
 
-### HELD-OUT — 8 seeds, 2880 cases, 2678/2880 = 93.0% pass, slowest 52 ms
+### HELD-OUT — 8 seeds, 2880 cases, 2676/2880 = 92.9% pass, slowest 128 ms
 
 | truth \ predicted | `sustained_rise` | `step_stable` | `spike_recovery` | `no_change` | `insufficient_data` |
 | --- | --- | --- | --- | --- | --- |
 | `sustained_rise` | 448 | 25 | 0 | 6 | 1 |
 | `step_stable` | 7 | 468 | 2 | 3 | 0 |
-| `spike_recovery` | 0 | 8 | 461 | 11 | 0 |
+| `spike_recovery` | 0 | 8 | 460 | 12 | 0 |
 | `no_change` | 0 | 1 | 1 | 478 | 0 |
 | `insufficient_data` | 0 | 2 | 1 | 14 | 943 |
 
 | label | precision | recall | F1 | cases passed (label **and** onset) |
 | --- | --- | --- | --- | --- |
 | `sustained_rise` | 0.985 | 0.933 | 0.958 | 352/480 |
-| `step_stable` | 0.929 | 0.975 | 0.951 | 461/480 |
-| `spike_recovery` | 0.991 | 0.960 | 0.976 | 444/480 |
-| `no_change` | 0.934 | 0.996 | 0.964 | 478/480 |
+| `step_stable` | 0.929 | 0.975 | 0.951 | 460/480 |
+| `spike_recovery` | 0.991 | 0.958 | 0.975 | 443/480 |
+| `no_change` | 0.932 | 0.996 | 0.963 | 478/480 |
 | `insufficient_data` | 0.999 | 0.982 | 0.991 | 943/960 |
 
 | change label | onset median | onset MAE | p10 | p90 |
 | --- | --- | --- | --- | --- |
 | `sustained_rise` | -1.91 d | 5.25 d | -3.00 d | +10.25 d |
-| `step_stable` | +0.00 d | 1.10 d | -1.73 d | +0.00 d |
+| `step_stable` | +0.00 d | 1.13 d | -1.73 d | +0.00 d |
 | `spike_recovery` | +0.00 d | 0.80 d | -1.93 d | +0.00 d |
 
 ### Trap battery (every case must come back `no_change`), 100 of each
