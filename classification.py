@@ -224,12 +224,15 @@ def _recurs(ser, lo, hi, cut):
            and not any(a <= ct[i] < b for (a, b) in warm)]
     if len(idx) < 8:
         return False
-    half = RECUR_WIN // 2
     hits = []
     runs = 0
     prev = False
+    last = m - 1
     for i in idx:
-        level = median(cy[max(0, i - half):min(m, i + half + 1)])
+        a = cy[i - 1] if i > 0 else cy[i]
+        b = cy[i]
+        c = cy[i + 1] if i < last else cy[i]
+        level = a + b + c - min(a, b, c) - max(a, b, c)   # median of three
         up = level > cut
         if up:
             hits.append(ct[i])

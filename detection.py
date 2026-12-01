@@ -63,29 +63,45 @@ class Fits:
         self.ramp_slope = 0.0
 
 
-def _best_step(P, m):
+def _scan1(lo, hi, cost):
+    """Lowest-cost break in [lo, hi): a thinned sweep, then a local sweep.
+
+    The thinned pass keeps the work linear in GRID rather than in the number
+    of readings, and the local pass puts the break back on the exact reading,
+    which the two-level split needs because the levels either side are read
+    straight off it.
+    """
+    if hi <= lo:
+        return -1, float("inf")
     best_rss = float("inf")
     best_k = -1
-    for k in range(MIN_SEG, m - MIN_SEG + 1):
-        rss = P.sse(0, k) + P.sse(k, m)
+    cands = _candidates(lo, hi)
+    for k in cands:
+        rss = cost(k)
+        if rss < best_rss:
+            best_rss = rss
+            best_k = k
+    if best_k < 0:
+        return -1, float("inf")
+    stride = max(1, (hi - lo) // GRID + 1)
+    for k in range(max(lo, best_k - stride), min(hi, best_k + stride + 1)):
+        rss = cost(k)
         if rss < best_rss:
             best_rss = rss
             best_k = k
     return best_k, best_rss
 
 
+def _best_step(P, m):
+    return _scan1(MIN_SEG, m - MIN_SEG + 1,
+                  lambda k: P.sse(0, k) + P.sse(k, m))
+
+
 def _best_ramp(P, m):
-    best_rss = float("inf")
-    best_k = -1
-    best_slope = 0.0
-    for k in range(MIN_SEG, m - MIN_SEG - 1):
-        slope, rss_lin = P.fit_line(k, m)
-        rss = P.sse(0, k) + rss_lin
-        if rss < best_rss:
-            best_rss = rss
-            best_k = k
-            best_slope = slope
-    return best_k, best_rss, best_slope
+    k, rss = _scan1(MIN_SEG, m - MIN_SEG - 1,
+                    lambda k: P.sse(0, k) + P.fit_line(k, m)[1])
+    slope = P.fit_line(k, m)[0] if k >= 0 else 0.0
+    return k, rss, slope
 
 
 def _best_rampstep(P, m):
