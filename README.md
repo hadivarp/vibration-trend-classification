@@ -78,7 +78,7 @@ Full details, and why each alternative was rejected, are in
 mkdir -p /tmp/in /tmp/out && cp <kit>/examples/input/*.in /tmp/in/
 MAKEFUN_INPUT_DIR=/tmp/in MAKEFUN_OUTPUT_DIR=/tmp/out python3 -P -s main.py
 
-# unit tests (stdlib only); VTC_KIT also re-checks the public examples
+# 28 unit tests (stdlib only); VTC_KIT also re-checks the public examples
 python3 -m unittest discover -s tests
 VTC_KIT=<unpacked kit> python3 -m unittest discover -s tests
 

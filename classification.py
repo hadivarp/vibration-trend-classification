@@ -28,7 +28,11 @@ LABELS = ("sustained_rise", "step_stable", "spike_recovery", "no_change",
 MAG_MIN = 0.16
 #: An excursion has to clear more than that: a drifting baseline wanders by a
 #: sixth of itself over a few weeks, and the brief wants a *genuine* elevation.
+#: Two ways to clear it, because a pulse that decays from its peak dilutes the
+#: average over any window fitted to it: the window's own level, or the peak of
+#: a three-reading rolling median inside it.
 SPIKE_MAG_MIN = 0.25
+SPIKE_PEAK_MIN = 0.40
 #: Share of the excursion that must be given back for `spike_recovery`.
 SPIKE_RECOVERY = 0.5
 #: A spike has to last this many readings and days to be more than a glitch.
@@ -318,6 +322,14 @@ def _rule_c(ser, scale):
     return True
 
 
+def _level3(cy, i):
+    """Median of the three readings centred on i: a peak one glitch cannot set."""
+    a = cy[i - 1] if i > 0 else cy[i]
+    b = cy[i]
+    c = cy[i + 1] if i + 1 < len(cy) else cy[i]
+    return a + b + c - min(a, b, c) - max(a, b, c)
+
+
 def _spike_onset(ser, fits, scale):
     """Onset of a genuine, recovered excursion, or None if there is not one."""
     ct, cy = ser.ct, ser.cy
@@ -326,18 +338,35 @@ def _spike_onset(ser, fits, scale):
     if not 0 < p1 < p2 < m:
         return None
     out_level = median(cy[:p1] + cy[p2:])
-    amp = median(cy[p1:p2]) - out_level
-    if amp < SPIKE_MAG_MIN:
+    window_amp = median(cy[p1:p2]) - out_level
+    # The peak is looked for over the whole series, not inside the fitted
+    # window: a pulse that decays from its peak is best fitted by a window
+    # that starts after it, and the peak is what says how big it was.
+    peak_i = max(range(m), key=lambda i: _level3(cy, i))
+    peak_amp = _level3(cy, peak_i) - out_level
+    if window_amp < SPIKE_MAG_MIN and peak_amp < SPIKE_PEAK_MIN:
         return None
-    if p2 - p1 < SPIKE_MIN_READINGS or ct[p2 - 1] - ct[p1] < SPIKE_MIN_DAYS:
+    # the elevation itself, not the fitted window: a decaying pulse peaks early
+    # and the window the scan settles on can start after the peak.
+    half = out_level + 0.5 * peak_amp
+    lo = peak_i
+    while lo > 0 and _level3(cy, lo - 1) > half:
+        lo -= 1
+    hi = peak_i
+    while hi + 1 < m and _level3(cy, hi + 1) > half:
+        hi += 1
+    if hi - lo + 1 < SPIKE_MIN_READINGS or ct[hi] - ct[lo] < SPIKE_MIN_DAYS:
         return None
-    if median(cy[p2:]) - median(cy[:p1]) > (1.0 - SPIKE_RECOVERY) * amp:
+    if hi >= m - 1:
+        return None                               # still raised at the end
+    amp = max(window_amp, peak_amp)
+    if median(cy[hi + 1:]) - median(cy[:lo]) > (1.0 - SPIKE_RECOVERY) * amp:
         return None                               # it never came back down
     if fits.pulse_rss >= fits.step_rss:
         return None                               # a lasting shift fits better
-    if _recurs(ser, p1, p2, out_level + 0.5 * amp):
+    if _recurs(ser, lo, hi + 1, out_level + 0.5 * peak_amp):
         return None                               # an operating level, not a change
-    return _locate_onset(ser, p1, scale)
+    return _locate_onset(ser, lo, scale)
 
 
 def _shift_onset(ser, fits, pre_level, step_amp, scale):

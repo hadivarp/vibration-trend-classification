@@ -49,13 +49,23 @@ time settles it:
 | interleaved (≥4 runs) | a duty cycle | 2.5x |
 | one low block inside a running series | an idle period | 4x |
 | one high block inside a low series | an *excursion*, never a floor | — |
-| plain before/after split | ambiguous with a step | 8x, or 3x when the high side is under 14 days or under 15 readings — too short to be a confirmable step anyway |
+| plain before/after split | ambiguous with a step | a gap of at least 1.0 log units *and* 8x, or 3x when the high side is under 14 days or under 15 readings — too short to be a confirmable step anyway |
 
 The last row is the only judgement call in the table, and it is tied to the
 brief's own confirmation counts: if the high side could be a confirmed step, it
 is treated as one; if it could not, the machine starting up is the better
 reading. dev-3 (35x, 5 days of active data) lands on the idle side; dev-6's 4.2x
 step and a clean 3x step over three weeks land on the step side.
+
+The width of the gap itself matters as much as the ratio, and leaving it out
+was the worst bug found during development. A steeply climbing series has a
+sparse upper tail, so its widest gap can fall anywhere in the climb with the
+medians either side far apart: a baseline of 5 climbing to 410 was split at
+14.5, half the series was declared idle, what was left looked flat, and the
+answer came back `no_change`. On quadratic climbs the rate of fully correct
+answers was 3/40 at the steep end. Requiring the gap itself to span at least
+1.0 log units — a machine coming out of idle jumps, a climb walks — took the
+same cases to 38/40 without costing anything elsewhere.
 
 Glitches are readings that jump away from both neighbours **and straight back**
 — a one-sided jump is a step edge, not a glitch. They stay in the reading
@@ -92,9 +102,14 @@ that assumes independence over-detects badly.
   overwhelmingly significant and which the brief labels `no_change`
   ("negligible drift"). dev-4's genuine step is 0.21. The threshold sits
   between the two.
-* **`spike_recovery`** when the excursion clears 0.25 in log units, lasts at
-  least two readings and 0.75 days, gives back at least half of itself, fits
-  better than a lasting shift, and is not a level the series visits elsewhere.
+* **`spike_recovery`** when the excursion clears 0.25 in log units (or its
+  peak clears 0.40), lasts at least two readings and 0.75 days, gives back at
+  least half of itself, fits better than a lasting shift, and is not a level
+  the series visits elsewhere. The elevation is measured from its peak, found
+  as the highest three-reading rolling median anywhere in the series, rather
+  than from the fitted window: an excursion that decays from its peak is best
+  fitted by a window that *starts after the peak*, and averaging over that
+  window understates how big the excursion was.
 * **`sustained_rise` vs `step_stable`** from the post-onset tail, skipping the
   first 8% of the span so a finite ramp onto a plateau is not read as a climb.
   The tail must gain at least 0.22 in log units with a t-statistic over 2.2 —
@@ -150,10 +165,16 @@ reproduce their references the same way.
 
 ## Honest limits
 
-The weakest class is `sustained_rise`, at roughly 70–80% on the synthetic
-batteries, and nearly all of those are onset misses rather than wrong labels.
-A climb whose baseline has moved 3% five days after it began pins no onset to
-±4 days for anybody; the public example dev-1 has moved 44% by then, so the
-official cases may well be easier than the hardest draws here. The second
-weakest is the `sustained_rise`/`step_stable` boundary for shallow climbs,
-where a decelerating rise and a step with a slow drift are genuinely close.
+The weakest class is `sustained_rise`, and nearly all of its misses are onsets
+rather than labels. Sweeping the steepness of a climb shows where the cliff
+is: on quadratic climbs the answer is right 36–39 times in 40 from the point
+where the baseline has moved about 7% five days after the onset, and falls to
+13/40 below it; on linear climbs the same cliff sits between 7% and 15% at
+five days. A climb that has moved 4% a week after it began pins no onset to
+±4 days for anybody. The public example dev-1 has moved 44% five days in, so
+the official cases may well sit on the easy side of that cliff.
+
+Second weakest is the `sustained_rise`/`step_stable` boundary for shallow
+climbs, where a decelerating rise and a step with a slow drift genuinely
+overlap, and third is an excursion whose peak falls inside a sampling gap —
+which arguably is not the brief's "genuine multi-reading elevation" at all.

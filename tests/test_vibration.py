@@ -87,6 +87,16 @@ class TestPreprocessing(unittest.TestCase):
         v = [1.0] * 15 + [9.0] * 8 + [1.0] * 17
         self.assertEqual(floor_threshold(t, v), 0.0)
 
+    def test_a_steep_climb_is_not_read_as_an_idle_floor(self):
+        # a climbing series has a sparse upper tail, so its widest gap can sit
+        # anywhere with the medians either side far apart; that is not a floor
+        rng = random.Random(8)
+        t = [round(i * 0.9, 4) for i in range(100)]
+        v = [5.0 * (1.0 if x < 45.0 else 1.0 + 0.04 * (x - 45.0) ** 2)
+             * math.exp(rng.gauss(0.0, 0.06)) for x in t]
+        self.assertEqual(floor_threshold(t, v), 0.0)
+        self.assertEqual(answer(t, v)["label"], "sustained_rise")
+
     def test_isolated_outliers_are_glitches_and_runs_are_not(self):
         y = [0.0] * 20
         y[7] = 3.0                            # one reading away and back
@@ -131,6 +141,17 @@ class TestLabels(unittest.TestCase):
     def test_an_excursion_that_recovers_is_spike_recovery(self):
         t, v = steady(90, 1.0, dt=1.2, seed=11)
         v = [x * (3.0 if 40.0 <= t[i] <= 50.0 else 1.0) for i, x in enumerate(v)]
+        got = answer(t, v)
+        self.assertEqual(got["label"], "spike_recovery")
+        self.assertLess(abs(got["onset_time"] - 40.0), 5.0)
+
+    def test_an_excursion_that_decays_from_its_peak_is_still_a_spike(self):
+        # the best-fitting window for a decaying pulse starts after the peak,
+        # so the window's own average understates how big the excursion was
+        rng = random.Random(23)
+        t = [round(i * 0.7, 4) for i in range(130)]
+        v = [5.0 * (1.0 + 2.0 * math.exp(-(x - 40.0) / 4.0) if x >= 40.0 else 1.0)
+             * math.exp(rng.gauss(0.0, 0.05)) for x in t]
         got = answer(t, v)
         self.assertEqual(got["label"], "spike_recovery")
         self.assertLess(abs(got["onset_time"] - 40.0), 5.0)

@@ -29,6 +29,11 @@ FLOOR_RATIO_SPLIT = 8.0
 FLOOR_SPLIT_MIN_DAYS = 14.0
 FLOOR_SPLIT_MIN_READINGS = 15
 FLOOR_RATIO_SPLIT_SHORT = 3.0
+#: A plain before/after split also needs the gap itself to be wide, not just
+#: the two medians to be far apart.  A steeply climbing series has a sparse
+#: upper tail, so its widest gap can fall anywhere with the medians either
+#: side far apart; a machine coming out of idle jumps across a real gap.
+FLOOR_GAP_SPLIT = 1.0
 #: An isolated reading this far (in log units) either side of both of its
 #: neighbours is a glitch, not a real excursion.
 GLITCH_ABS = 0.45
@@ -112,6 +117,8 @@ def floor_threshold(t, v):
     if len(runs) == 2:
         act = runs[0] if runs[0][0] is False else runs[1]
         a, b = act[1], act[2]
+        if best_gap < FLOOR_GAP_SPLIT:
+            return 0.0
         short = ((t[b - 1] - t[a]) < FLOOR_SPLIT_MIN_DAYS
                  or (b - a) < FLOOR_SPLIT_MIN_READINGS)
         if ratio >= FLOOR_RATIO_SPLIT:
