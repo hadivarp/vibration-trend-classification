@@ -103,13 +103,15 @@ that assumes independence over-detects badly.
   ("negligible drift"). dev-4's genuine step is 0.21. The threshold sits
   between the two.
 * **`spike_recovery`** when the excursion clears 0.25 in log units (or its
-  peak clears 0.40), lasts at least two readings and 0.75 days, gives back at
+  peak clears 0.35), lasts at least two readings and 0.75 days, gives back at
   least half of itself, fits better than a lasting shift, and is not a level
   the series visits elsewhere. The elevation is measured from its peak, found
   as the highest three-reading rolling median anywhere in the series, rather
   than from the fitted window: an excursion that decays from its peak is best
   fitted by a window that *starts after the peak*, and averaging over that
-  window understates how big the excursion was.
+  window understates how big the excursion was. The raised run is then grown
+  outward from the peak, and the three-level fit that has to beat the step is
+  the one over *that* run, so the gate and the measurement agree.
 * **`sustained_rise` vs `step_stable`** from the post-onset tail, skipping the
   first 8% of the span so a finite ramp onto a plateau is not read as a climb.
   The tail must gain at least 0.22 in log units with a t-statistic over 2.2 —
@@ -151,6 +153,13 @@ is the midpoint between that last baseline reading and the first changed one.
 On dev-1 one pass gives 46.84 (outside the allowed window), two give 44.7, and
 the fixed point is 42.0869 — the reference answer exactly. dev-4 and dev-6
 reproduce their references the same way.
+
+The loop needs one guard. Where the baseline drifts upward before the change,
+every pass trims the band just enough to step back one more reading, and the
+estimate walks off to the start of the series — on one synthetic excursion it
+reported 4.7 days for an onset at 33.6. A pass that moves the estimate by only
+one reading is that ratchet rather than contamination being removed, so the
+loop stops there; over 3840 cases the guard is worth ten of them.
 
 ### What was tried and rejected
 

@@ -32,7 +32,12 @@ MAG_MIN = 0.16
 #: average over any window fitted to it: the window's own level, or the peak of
 #: a three-reading rolling median inside it.
 SPIKE_MAG_MIN = 0.25
-SPIKE_PEAK_MIN = 0.40
+SPIKE_PEAK_MIN = 0.35
+#: Where the raised run is cut, as a share of the peak above the baseline.
+#: Half-maximum is too high for a tall narrow peak -- a four-fold excursion
+#: spends very little time above two-fold -- so the cut is capped in absolute
+#: terms as well.
+SPIKE_RUN_FRAC = 0.35
 #: Share of the excursion that must be given back for `spike_recovery`.
 SPIKE_RECOVERY = 0.5
 #: A spike has to last this many readings and days to be more than a glitch.
@@ -168,6 +173,9 @@ BAND_Q = 0.85
 #: the readings before the new estimate walks the onset back towards the real
 #: departure, and the loop is run to a fixed point.
 ONSET_PASSES = 14
+#: ...but a pass that only steps back one reading is the band ratcheting down
+#: a drifting baseline, not contamination being removed, so the loop stops.
+ONSET_MIN_STEP = 2
 
 
 def _locate_onset(ser, k_break, scale):
@@ -189,7 +197,7 @@ def _locate_onset(ser, k_break, scale):
         k = start
         while k > PRE_MIN_N and cy[k - 1] > cap:
             k -= 1
-        if k == j:
+        if k == j or (j < start and k > j - ONSET_MIN_STEP):
             break
         j = k
     if j <= 0:
@@ -330,7 +338,7 @@ def _level3(cy, i):
     return a + b + c - min(a, b, c) - max(a, b, c)
 
 
-def _spike_onset(ser, fits, scale):
+def _spike_onset(ser, sums, fits, scale):
     """Onset of a genuine, recovered excursion, or None if there is not one."""
     ct, cy = ser.ct, ser.cy
     m = len(cy)
@@ -348,12 +356,12 @@ def _spike_onset(ser, fits, scale):
         return None
     # the elevation itself, not the fitted window: a decaying pulse peaks early
     # and the window the scan settles on can start after the peak.
-    half = out_level + 0.5 * peak_amp
+    cut = out_level + max(MAG_MIN, SPIKE_RUN_FRAC * peak_amp)
     lo = peak_i
-    while lo > 0 and _level3(cy, lo - 1) > half:
+    while lo > 0 and _level3(cy, lo - 1) > cut:
         lo -= 1
     hi = peak_i
-    while hi + 1 < m and _level3(cy, hi + 1) > half:
+    while hi + 1 < m and _level3(cy, hi + 1) > cut:
         hi += 1
     if hi - lo + 1 < SPIKE_MIN_READINGS or ct[hi] - ct[lo] < SPIKE_MIN_DAYS:
         return None
@@ -362,9 +370,10 @@ def _spike_onset(ser, fits, scale):
     amp = max(window_amp, peak_amp)
     if median(cy[hi + 1:]) - median(cy[:lo]) > (1.0 - SPIKE_RECOVERY) * amp:
         return None                               # it never came back down
-    if fits.pulse_rss >= fits.step_rss:
+    # the three-level fit over the run actually found, not the scan's window
+    if sums.sse_pair(0, lo, hi + 1, m) + sums.sse(lo, hi + 1) >= fits.step_rss:
         return None                               # a lasting shift fits better
-    if _recurs(ser, lo, hi + 1, out_level + 0.5 * peak_amp):
+    if _recurs(ser, lo, hi + 1, cut):
         return None                               # an operating level, not a change
     return _locate_onset(ser, lo, scale)
 
@@ -392,14 +401,14 @@ def classify(t, v, ser):
     if m < 8:                       # too little left to judge: claim nothing
         return "no_change", None
 
-    _, fits = search(ct, cy)
+    sums, fits = search(ct, cy)
     scale = max(mad([cy[i + 1] - cy[i] for i in range(m - 1)]) / math.sqrt(2.0),
                 1e-4)
     ks = fits.step_k
     pre_level = median(cy[:ks]) if 0 < ks < m else median(cy)
     step_amp = (median(cy[ks:]) - pre_level) if 0 < ks < m else 0.0
 
-    onset = _spike_onset(ser, fits, scale)
+    onset = _spike_onset(ser, sums, fits, scale)
     if onset is not None and _confirmed(at, onset):
         return "spike_recovery", onset
 

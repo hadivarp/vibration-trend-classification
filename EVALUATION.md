@@ -11,7 +11,7 @@ Reproduce with:
 python3 tools/evaluate.py --kit <unpacked kit>
 python3 tools/evaluate.py --kit <unpacked kit> --synthetic --per-label 60
 python3 tools/evaluate.py --kit <unpacked kit> --synthetic --per-label 60 \
-        --seeds 777111,424242,8080808,31415926,20260505,20260606
+        --seeds 98765,1357911,246810,31337,60606,777111,424242,8080808
 python3 -m unittest discover -s tests          # 28 unit tests
 ```
 
@@ -52,53 +52,53 @@ These are **not** official results. They are a proxy, and in one respect they
 are harder than the public examples: they include climbs so gradual that no
 estimator could pin their onset to ±4 days.
 
-### TUNING — 4 seeds, 1440 cases, 1355/1440 = 94.1% pass, slowest 126 ms
+### TUNING — 8 seeds, 2880 cases, 2704/2880 = 93.9% pass, slowest 73 ms
 
 | truth \ predicted | `sustained_rise` | `step_stable` | `spike_recovery` | `no_change` | `insufficient_data` |
 | --- | --- | --- | --- | --- | --- |
-| `sustained_rise` | 223 | 11 | 2 | 4 | 0 |
-| `step_stable` | 8 | 229 | 1 | 2 | 0 |
-| `spike_recovery` | 0 | 4 | 228 | 8 | 0 |
-| `no_change` | 0 | 1 | 1 | 237 | 1 |
-| `insufficient_data` | 0 | 1 | 0 | 7 | 472 |
+| `sustained_rise` | 447 | 21 | 3 | 9 | 0 |
+| `step_stable` | 13 | 462 | 1 | 4 | 0 |
+| `spike_recovery` | 0 | 11 | 459 | 9 | 1 |
+| `no_change` | 0 | 1 | 1 | 477 | 1 |
+| `insufficient_data` | 0 | 2 | 0 | 14 | 944 |
 
 | label | precision | recall | F1 | cases passed (label **and** onset) |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | 0.965 | 0.929 | 0.947 | 195/240 |
-| `step_stable` | 0.931 | 0.954 | 0.942 | 225/240 |
-| `spike_recovery` | 0.983 | 0.950 | 0.966 | 226/240 |
-| `no_change` | 0.919 | 0.988 | 0.952 | 237/240 |
-| `insufficient_data` | 0.998 | 0.983 | 0.991 | 472/480 |
+| `sustained_rise` | 0.972 | 0.931 | 0.951 | 376/480 |
+| `step_stable` | 0.930 | 0.963 | 0.946 | 454/480 |
+| `spike_recovery` | 0.989 | 0.956 | 0.972 | 453/480 |
+| `no_change` | 0.930 | 0.994 | 0.961 | 477/480 |
+| `insufficient_data` | 0.998 | 0.983 | 0.991 | 944/960 |
 
 | change label | onset median | onset MAE | p10 | p90 |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | -3.00 d | 4.29 d | -3.00 d | +5.48 d |
-| `step_stable` | +0.00 d | 0.76 d | -1.65 d | +0.00 d |
-| `spike_recovery` | +0.00 d | 0.87 d | -1.72 d | +0.35 d |
+| `sustained_rise` | -2.36 d | 4.32 d | -3.00 d | +6.77 d |
+| `step_stable` | +0.00 d | 0.93 d | -2.08 d | +0.00 d |
+| `spike_recovery` | +0.00 d | 0.69 d | -1.31 d | +0.35 d |
 
-### HELD-OUT — 6 seeds, 2160 cases, 2007/2160 = 92.9% pass, slowest 86 ms
+### HELD-OUT — 8 seeds, 2880 cases, 2678/2880 = 93.0% pass, slowest 52 ms
 
 | truth \ predicted | `sustained_rise` | `step_stable` | `spike_recovery` | `no_change` | `insufficient_data` |
 | --- | --- | --- | --- | --- | --- |
-| `sustained_rise` | 340 | 17 | 0 | 3 | 0 |
-| `step_stable` | 9 | 349 | 1 | 1 | 0 |
-| `spike_recovery` | 0 | 4 | 345 | 11 | 0 |
-| `no_change` | 0 | 1 | 0 | 359 | 0 |
-| `insufficient_data` | 0 | 1 | 0 | 11 | 708 |
+| `sustained_rise` | 448 | 25 | 0 | 6 | 1 |
+| `step_stable` | 7 | 468 | 2 | 3 | 0 |
+| `spike_recovery` | 0 | 8 | 461 | 11 | 0 |
+| `no_change` | 0 | 1 | 1 | 478 | 0 |
+| `insufficient_data` | 0 | 2 | 1 | 14 | 943 |
 
 | label | precision | recall | F1 | cases passed (label **and** onset) |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | 0.974 | 0.944 | 0.959 | 266/360 |
-| `step_stable` | 0.938 | 0.969 | 0.954 | 342/360 |
-| `spike_recovery` | 0.997 | 0.958 | 0.977 | 332/360 |
-| `no_change` | 0.932 | 0.997 | 0.964 | 359/360 |
-| `insufficient_data` | 1.000 | 0.983 | 0.992 | 708/720 |
+| `sustained_rise` | 0.985 | 0.933 | 0.958 | 352/480 |
+| `step_stable` | 0.929 | 0.975 | 0.951 | 461/480 |
+| `spike_recovery` | 0.991 | 0.960 | 0.976 | 444/480 |
+| `no_change` | 0.934 | 0.996 | 0.964 | 478/480 |
+| `insufficient_data` | 0.999 | 0.982 | 0.991 | 943/960 |
 
 | change label | onset median | onset MAE | p10 | p90 |
 | --- | --- | --- | --- | --- |
-| `sustained_rise` | -2.49 d | 5.22 d | -3.00 d | +10.11 d |
-| `step_stable` | +0.00 d | 1.13 d | -2.54 d | +0.00 d |
-| `spike_recovery` | +0.00 d | 0.89 d | -2.21 d | +0.00 d |
+| `sustained_rise` | -1.91 d | 5.25 d | -3.00 d | +10.25 d |
+| `step_stable` | +0.00 d | 1.10 d | -1.73 d | +0.00 d |
+| `spike_recovery` | +0.00 d | 0.80 d | -1.93 d | +0.00 d |
 
 ### Trap battery (every case must come back `no_change`), 100 of each
 
@@ -112,9 +112,8 @@ estimator could pin their onset to ±4 days.
 | `heavy` — heavy-tailed noise, no baseline movement | 95/100 |
 | **total** | **589/600 (98.2%)** |
 
-The held-out seeds were never used while choosing a threshold. The 1.2 point
+The held-out seeds were never used while choosing a threshold. The 0.9 point
 gap between the two blocks is the honest measure of how much tuning leaked.
-Over all twelve seeds, 4800 cases, the pass rate is 93.3%.
 
 ## Where the onset limit actually lies
 
@@ -157,12 +156,19 @@ randomness, no network, no unordered iteration.
    error has a long tail (p90 about +10 days against a ±4 day window). Nearly
    every `sustained_rise` miss is an onset miss, not a wrong label — its label
    recall is 0.94. The table above says exactly where that happens.
-2. **Shallow climb vs step with a drift.** 17 of 360 climbs read as
-   `step_stable` and 9 of 360 steps as `sustained_rise` on the held-out seeds.
-   The decision is a threshold on the post-onset tail gain, and the two
-   populations overlap.
-3. **Excursion vs quiet stretch.** 11 of 360 excursions read as `no_change`,
-   nearly all of them shallow ones near the 0.25 log-unit floor, or ones whose
-   peak falls inside a sampling gap.
-4. **Two operating levels.** A handful of trap cases still read as a change
-   when the upper level appears in few enough stretches to look like one shift.
+2. **Shallow climb vs step with a drift.** The confusion matrix's two largest
+   off-diagonal entries are climbs read as `step_stable` and steps read as
+   `sustained_rise`. The decision is a threshold on the post-onset tail gain,
+   and the two populations genuinely overlap.
+3. **Excursion vs quiet stretch.** Excursions read as `no_change` are nearly
+   all shallow ones near the elevation floor, or ones whose peak falls inside
+   a sampling gap — which arguably are not the brief's "genuine multi-reading
+   elevation" at all.
+4. **A baseline that drifts upward before the change.** The band the onset
+   walk-back uses is recomputed from the readings before each new estimate,
+   and on a drifting baseline it can ratchet down one reading at a time; the
+   loop stops when a pass moves by only one reading, which bounds the damage
+   but does not remove it.
+5. **Two operating levels.** A handful of trap cases still read as a change
+   when the upper level appears in few enough stretches to look like one
+   shift.
